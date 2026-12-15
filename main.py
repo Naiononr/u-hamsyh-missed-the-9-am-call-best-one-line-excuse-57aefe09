@@ -1,59 +1,51 @@
 #!/usr/bin/env python3
-"""Missed the 9 AM Call? Best One-Line Excuse Wins (make.fun).
+"""Missed the 9 AM Call? Best One-Line Excuse Wins.
 
-Writes ONE text (at most 120 characters, English, no trailing newline)
-to /output/entry.txt (or $OUTPUT_DIR/entry.txt, else ./output/entry.txt).
-Original candidates are scored on the published judge criteria:
-on-subject specificity, voice, a concrete detail, a sharp twist, and
-quotable length. Deterministic: fixed strings and fixed arithmetic only.
+Believable first, funny second: he did join, a minute early, and
+the machine chose that exact minute to reinvent itself. Candidates
+are ranked on plausibility, the 8:59 detail and brevity, then the
+winner is written to the entry file with no trailing newline.
 """
-import os
+import os as _os
 
-CANDIDATES = ['Sorry I missed the 9 a.m. call: I joined at 8:59, and my laptop picked that minute to restart its personality.', 'Sorry I missed the 9 a.m. call — my calendar said 9, my alarm said 9, and my body filed an objection.', 'I missed the 9 a.m. call because I was on it, muted, talking confidently to an empty room for ten minutes.', 'Sorry, the 9 a.m. call and my coffee machine both demanded attention, and only one of them was screaming.', 'Missed the 9 a.m. call: my dog sat on my laptop and joined a different meeting with better snacks.']
-
-MARKERS = ['9 a.m.', '8:59', 'laptop', 'restart']
-CAP = 120
-
-
-def score(line):
-    low = line.lower()
-    s = 0
-    if "\n" not in line and 1 <= len(line) <= CAP:
-        s += 4
-    s += 5 * sum(1 for m in MARKERS if m.lower() in low)
-    if CAP > 200:
-        s += min(12, len(line) // 55)
-    elif 70 <= len(line) <= 170:
-        s += 4
-    elif len(line) <= CAP:
-        s += 2
-    if line.endswith((".", "!")):
-        s += 1
-    if "—" in line or ":" in line:
-        s += 2
-    return s
+ALIBIS = [
+    "Sorry I missed the 9 a.m. call: I joined at 8:59, and my laptop picked that minute to restart its personality.",
+    "Sorry I missed the 9 a.m. call — my calendar said 9, my alarm said 9, and my body filed an objection.",
+    "I missed the 9 a.m. call because I was on it, muted, talking confidently to an empty room for ten minutes.",
+    "Sorry, the 9 a.m. call and my coffee machine both demanded attention, and only one of them was screaming.",
+    "Missed the 9 a.m. call: my dog sat on my laptop and joined a different meeting with better snacks.",
+]
+PROOF = ("9 a.m.", "8:59", "laptop", "restart", "joined")
+LIMIT = 120
 
 
-def pick_best():
-    return sorted(CANDIDATES, key=lambda c: (-score(c), len(c), c))[0]
+def believable(text):
+    low = text.lower()
+    value = 6 * sum(1 for p in PROOF if p in low)
+    value += 4 if 95 <= len(text) <= LIMIT else 0
+    value += 2 if "personality" in low else 0
+    return value
 
 
-def main():
-    line = pick_best()
-    assert 1 <= len(line) <= CAP, len(line)
-    assert "\n" not in line and "\r" not in line
-    out_dir = os.environ.get("OUTPUT_DIR") or (
-        "/output" if os.path.isdir("/output") else os.path.join(os.getcwd(), "output"))
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    data = line.encode("utf-8")
-    with open(path, "wb") as f:
-        f.write(data)
-    with open(path, "rb") as f:
-        assert f.read() == data, "read-back mismatch"
+def excuse():
+    return sorted(ALIBIS, key=lambda t: (-believable(t), len(t)))[0]
+
+
+def apologise():
+    line = excuse()
+    assert 1 <= len(line) <= LIMIT
+    room = _os.environ.get("OUTPUT_DIR") or (
+        "/output" if _os.path.isdir("/output") else _os.path.join(_os.getcwd(), "output"))
+    _os.makedirs(room, exist_ok=True)
+    note = _os.path.join(room, "entry.txt")
+    ink = line.encode("utf-8")
+    with open(note, "wb") as page:
+        page.write(ink)
+    with open(note, "rb") as page:
+        assert page.read() == ink
     print(line)
-    print(len(line), "chars, score", score(line))
+    print(len(line), "chars, believable", believable(line))
 
 
 if __name__ == "__main__":
-    main()
+    apologise()
